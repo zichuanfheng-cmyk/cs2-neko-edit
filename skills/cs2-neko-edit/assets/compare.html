@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同帧对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111317;color:#f4f1e9;font:14px system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1100px,95vw);margin:4vh auto}
+header,nav,footer,#marks,#controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,footer,nav{justify-content:space-between}
+h1{font-size:25px;margin:0;overflow-wrap:anywhere}
+button{font:inherit;padding:9px 13px;background:#1d222a;color:#e7e9eb;border:1px solid #39404c;border-radius:7px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+button:hover{background:#303844}
+button[aria-pressed=true]{background:#ff9551;color:#17140f;border-color:#ff9551}
+#holder{margin:16px 0;background:#090a0d;display:grid;place-items:center;height:min(65svh,calc(min(1100px,95vw) * var(--ratio)));min-height:160px}
+video{display:block;cursor:pointer;width:100%;height:100%;min-height:0;min-width:0;object-fit:contain}
+video.small{width:min(100%,390px)}
+#track{accent-color:#ff9551;min-width:50px;flex:1;cursor:pointer}
+#controls{margin:0 0 16px}
+code,b{font:13px ui-monospace,monospace;color:#ffb786}
+b{margin-right:4px}
+footer{margin-top:16px;color:#b4becc;font-size:13px}
+#error{color:#ffa090}
+@media(max-width:600px){
+main{width:100%;padding:0 10px;margin:14px auto}
+#holder{margin:12px -10px;height:min(65svh,calc(100vw * var(--ratio)))}
+button{font-size:12px;padding:8px}
+#choice{width:100%;justify-content:start}
+#controls{gap:5px}
+#pos{font-size:12px}
+}
+</style>
+<main>
+<header><h1></h1><nav id="choice" aria-label="版本"></nav></header>
+<div id="holder"><video id="player" playsinline preload="auto"></video></div>
+<div id="controls">
+<button id="play">播放</button><code id="pos"></code>
+<input id="track" type="range" min="0" step="1" aria-label="帧位置">
+<button id="sound">静音</button>
+</div>
+<p id="error" role="alert" hidden>视频未能载入。请检查相对位置和浏览器的本地视频格式支持。</p>
+<nav><div id="marks"></div><button id="mode" aria-pressed="false">模拟手机宽度</button></nav>
+<footer><span id="keys"></span><code id="status"></code></footer>
+</main>
+<script>
+const config=/*COMPARE_DATA*/null;
+const {title,fps,count,videos,marks}=config;
+const $=id=>document.getElementById(id), v=$('player'), track=$('track');
+document.title=document.querySelector('h1').textContent=title;
+$('holder').style.setProperty('--ratio',Math.max(...videos.map(c=>c.h/c.w)));
+track.max=count-1;
+$('keys').textContent='按 '+videos.map((_,i)=>i+1).join(' / ')+' 切换版本，暂停后用 ← → 逐帧查看。';
+const stamp=f=>new Date(Math.round(f/fps*1000)).toISOString().slice(f>=3600*fps?11:14,23);
+let index=-1, frame=marks.length?marks[0][0]:0, loading=false, resume=false;
+function button(parent,text,action){
+  const b=document.createElement('button');
+  b.textContent=text; b.onclick=action; $(parent).append(b); return b;
+}
+function display(){
+  track.value=frame;
+  $('pos').textContent=stamp(frame);
+  const clip=videos[index];
+  $('status').textContent='#'+frame+' / '+(count-1)+'  ·  '+clip.w+' × '+clip.h+'  ·  '+Number(fps.toFixed(3))+' fps';
+}
+function sync(){
+  if(!loading&&!v.seeking&&!v.paused){
+    frame=Math.max(0,Math.min(count-1,Math.floor(v.currentTime*fps+1e-6)));
+    display();
+  }
+}
+function seek(f){
+  frame=Math.max(0,Math.min(count-1,f)); display();
+  // Land inside the requested frame instead of on a rounded boundary.
+  if(!loading && v.readyState>=1) v.currentTime=(frame+.2)/fps;
+}
+function show(i){
+  if(i===index||!videos[i])return;
+  sync();
+  if(!loading)resume=!v.paused;
+  v.pause();loading=true;index=i;$('error').hidden=true;
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  v.src=videos[i].src; display();
+}
+function toggle(){
+  if(loading){resume=!resume;return}
+  if(v.paused)v.play().catch(()=>{});else{sync();v.pause();seek(frame)}
+}
+const buttons=videos.map((item,i)=>button('choice',item.name,()=>show(i)));
+for(const [f,label] of marks){
+  const b=button('marks',label||'第 '+f+' 帧',()=>seek(f));
+  const t=document.createElement('b');t.textContent=stamp(f);b.prepend(t);
+}
+v.onloadedmetadata=()=>{loading=false;seek(frame);if(resume)v.play().catch(()=>{})};
+v.onerror=()=>{loading=false;$('error').hidden=false};
+v.onplay=()=>{$('play').textContent='暂停'};
+v.onpause=()=>{$('play').textContent='播放'};
+v.onended=()=>seek(count-1);
+v.ontimeupdate=sync;
+$('play').onclick=v.onclick=toggle;
+track.oninput=()=>seek(Number(track.value));
+$('sound').onclick=e=>{v.muted=!v.muted;e.currentTarget.textContent=v.muted?'开声音':'静音'};
+$('mode').onclick=e=>{
+  const small=v.classList.toggle('small');
+  e.currentTarget.setAttribute('aria-pressed',String(small));
+  e.currentTarget.textContent=small?'恢复大画面':'模拟手机宽度';
+};
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey)return;
+  if(/^[123]$/.test(e.key)) show(Number(e.key)-1);
+  if(v.paused&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();seek(frame+(e.key==='ArrowRight'?1:-1));
+  }
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+});
+show(0);
+</script>
+</html>
