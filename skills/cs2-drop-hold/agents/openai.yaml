@@ -1,0 +1,4 @@
+interface:
+  display_name: "CS2 · 重击与悬念"
+  short_description: "用同回合的真实威胁连接两次交火，让第二次开枪踩中鼓组回归"
+  default_prompt: "用 $cs2-drop-hold 找到这段录屏中能剪出悬念的两次交火，按我提供的配乐标出重击、切回、再次开枪和命中的时间。"
