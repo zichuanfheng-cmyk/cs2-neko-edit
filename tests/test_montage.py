@@ -6,13 +6,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import av
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "skills" / "cs2-neko-edit" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-from highlights import select_highlights
+from highlights import _audio_signals, select_highlights
 from render_montage import find_ffmpeg
 from montage import recordings
 
@@ -59,6 +61,45 @@ class MontageTest(unittest.TestCase):
         for a, b in zip(cuts, cuts[1:]):
             self.assertLessEqual(a["start"] + a["duration"], b["start"])
         self.assertEqual(select_highlights(self.black, 1), [])
+
+    def test_steady_bias_and_quiet_audio_do_not_override_motion(self):
+        # A steady low tone, tiny noise or missing audio is not an action cue.
+        t = np.arange(8000) / 8000
+        for pcm in (np.full(8000, 100), 10000 * np.sin(2*np.pi*80*t),
+                    np.random.default_rng(2).normal(0, 3, 8000)):
+            with patch("highlights._blocks", return_value=[pcm.astype("<i2").tobytes()]):
+                onsets, low = _audio_signals([], 4, impact=True)
+            self.assertFalse(low.any())
+            self.assertTrue(np.isfinite(onsets).all())
+
+    def test_low_frequency_burst_across_read_boundaries(self):
+        t = np.arange(8000) / 8000
+        samples = (13000 * np.sin(2*np.pi*80*t)).astype("<i2")
+        samples[:2000] = samples[6000:] = 0
+        parts = [samples[:4000].tobytes(), samples[4000:].tobytes()]
+        with patch("highlights._blocks", return_value=parts):
+            _, low = _audio_signals([], 4, impact=True)
+        np.testing.assert_allclose(low, [0, 1, 1, 0], atol=.01)
+
+    def test_sustained_exchange_can_beat_noisy_lead_in(self):
+        visible = np.ones(40, dtype=bool)
+        motion = np.full(40, 0.6)
+        onsets = np.r_[np.full(20, .62), np.full(20, .4)]
+        low = np.r_[np.zeros(20), np.ones(20)]
+        with patch("highlights._vision", return_value=(visible, motion)):
+            for feature, expected in [(low, 5), (np.zeros(40), 0)]:
+                with patch("highlights._audio_signals", return_value=(onsets.copy(), feature.copy())):
+                    best = select_highlights(self.first, 10, count=1, clip_length=5, impact=True)
+                # The edge penalty may slide a cut by one analysis bin.
+                self.assertAlmostEqual(best[0]["start"], expected, delta=0.25)
+
+    def test_impact_is_opt_in_and_silent_recordings_still_work(self):
+        for style in ("impact", "balanced"):
+            self.run_script(self.other, "--style", style, "--seconds", "2",
+                            "--plan-only", "-o", style + ".json")
+        def read(style):
+            return (self.folder / (style + ".json")).read_bytes()
+        self.assertEqual(read("impact"), read("balanced"))
 
     def test_auto_decode_rerender_compare(self):
         self.run_script(self.first, "--style", "fast", "--seconds", "2", "--size", "720p",
