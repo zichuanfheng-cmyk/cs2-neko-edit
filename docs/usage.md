@@ -1,5 +1,24 @@
 # 命令行和手动改剪点
 
+只想看看怎么改一刀，可以先跑[四秒台球练习](../skills/cs2-neko-edit/examples/second-shot/README.md)。原片、声音和两版 MP4 都会在本机生成。
+
+剪口播、教程、旅行等素材，先看片和听原声，按内容选段。把下面的内容保存为 `cuts.json`，放在视频旁边，换成自己的文件名和实际秒数。`start` 从每条原片的开头算，`duration` 是取用时长。
+
+```json
+{"segments":[
+  {"path":"完成效果.mp4","start":1,"duration":2},
+  {"path":"操作录屏.mp4","start":4.5,"duration":8}
+]}
+```
+
+按下节安装依赖后，从仓库根目录执行，清单路径换成自己的。
+
+```sh
+python skills/cs2-neko-edit/scripts/montage.py --cuts "cuts.json" --fps 30 --source-gain 1 -o "教程.mp4"
+```
+
+这条命令先放两秒成品，再放八秒操作。`--source-gain` 控制原声增益，1 表示保持原有增益，旧参数 `--game-gain` 仍可使用。剪短旧片段后，用 `--clean` 可以忽略原先的强调效果和片头。清单按段拼接，跨镜保留对白需另外剪音轨。
+
 ## 用命令行，或在 macOS / Linux 上运行
 
 在仓库根目录使用 Python 3.10+ 的独立环境，首次安装后再执行剪辑。图形界面需要 Tk，命令行不需要。下面的 `python` 指当前环境的解释器。

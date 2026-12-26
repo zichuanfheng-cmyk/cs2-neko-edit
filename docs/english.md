@@ -1,8 +1,29 @@
-# NEKO · CS2 highlights
+# NEKO · Video editing
 
 [中文](../README.md) · [Support development](../SUPPORT.md) · [MIT](../LICENSE)
 
-Turn local CS2 recordings into a highlight reel with original game audio. Every MP4 comes with a JSON cut list. Adjust an in-point or reorder the clips and render again without scanning your match a second time.
+Give Codex your footage and describe the moment you want to keep.
+
+> Make a one-minute cut of our beach trip. Open on the sound of the waves. Keep my friend laughing at the end.
+
+NEKO covers travel, interviews, tutorials, dance, sports and games in one skill. Ask Codex to install `skills/cs2-neko-edit` from [this repository](https://github.com/zichuanfheng-cmyk/cs2-neko-edit) and set up its Python dependencies. The original CS2 name still works. The editing guides are in Chinese.
+
+## See what one cut changes
+
+![Left cuts back at contact. Right gives the player another 0.8 seconds to aim.](../skills/cs2-neko-edit/examples/second-shot/compare.gif)
+
+Both cues hit the ball at 2.80 seconds. Watch the right side for the backswing. Generate both versions with sound from the repository root, using Python 3.10+ and a new output directory.
+
+```sh
+python -m pip install -r skills/cs2-neko-edit/requirements.txt
+python skills/cs2-neko-edit/examples/second-shot/make_demo.py demo-out
+```
+
+The [four-second exercise](../skills/cs2-neko-edit/examples/second-shot/README.md) includes both cut lists and a third edit you can try. No source footage is required.
+
+## Local tools and CS2 highlights
+
+The standalone tool uses sound and motion to pick candidates. For interviews or tutorials, choose excerpts by meaning and use `--cuts` to render them. The tool exports an MP4 and a JSON cut list. Adjust an in-point or reorder the clips and render again without scanning your footage a second time.
 
 Give Codex a recording and say “Make a highlight reel. You choose the length.” If you have a video you like, identify it as a reference and ask for a similar feel. In the Windows launcher you can select a separate reference video and leave the duration blank.
 
@@ -37,7 +58,7 @@ The public script starts with local recordings. GPT also helped source and revie
 
 ## Use a skill
 
-Ask a local Codex agent to install `skills/cs2-neko-edit` and optionally `skills/cs2-drop-hold` from [this repository](https://github.com/zichuanfheng-cmyk/cs2-neko-edit). Keep any existing custom versions. Reload skills if needed, attach a recording or give its path, and try this prompt.
+Ask a local Codex agent to install `skills/cs2-neko-edit` from [this repository](https://github.com/zichuanfheng-cmyk/cs2-neko-edit). Keep any existing custom versions. Reload skills if needed, attach a recording or give its path, and try this prompt.
 
 > Use $cs2-neko-edit to make a fast 20-second highlight reel from my CS2 recordings. Keep the game audio, export a 1080p MP4 and give me the cut list.
 
