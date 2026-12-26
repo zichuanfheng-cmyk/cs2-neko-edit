@@ -1,4 +1,4 @@
 interface:
   display_name: "NEKO · CS2 集锦"
-  short_description: "从本地录屏自动选段，保留游戏原声，导出集锦和可修改的剪辑清单"
-  default_prompt: "用 $cs2-neko-edit 把我提供的 CS2 录屏剪成约 30 秒的高光，保留枪声，导出 MP4。"
+  short_description: "给录屏就能剪中英双语集锦，也能参考喜欢的片头和节奏，保留解说与枪声"
+  default_prompt: "用 $cs2-neko-edit 帮我把这些录屏剪成一条精彩集锦。有参考视频就照它的感觉剪，保留枪声。"
