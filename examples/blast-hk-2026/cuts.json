@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "segments": [
+    {
+      "path": "footage/magixx.mp4",
+      "start": 8.12,
+      "duration": 14.0,
+      "timeline_start": 0.0,
+      "source_end": 22.12
+    },
+    {
+      "path": "footage/donkhs.mp4",
+      "start": 0.15,
+      "duration": 12.25,
+      "timeline_start": 14.0,
+      "source_end": 12.4
+    },
+    {
+      "path": "footage/m0nesy.mp4",
+      "start": 7.73,
+      "duration": 16.85,
+      "timeline_start": 26.25,
+      "source_end": 24.58
+    },
+    {
+      "path": "footage/tnir.mp4",
+      "start": 5.63,
+      "duration": 15.0,
+      "timeline_start": 43.1,
+      "source_end": 20.63
+    },
+    {
+      "path": "footage/tnir.mp4",
+      "start": 30.21,
+      "duration": 8.616666667,
+      "timeline_start": 58.1,
+      "source_end": 38.826666667
+    },
+    {
+      "path": "footage/yekindar.mp4",
+      "start": 32.2,
+      "duration": 8.233333333,
+      "timeline_start": 66.716666667,
+      "source_end": 40.433333333
+    },
+    {
+      "path": "footage/defuse.mp4",
+      "start": 2.19,
+      "duration": 24.566666667,
+      "timeline_start": 74.95,
+      "source_end": 26.756666667
+    },
+    {
+      "path": "footage/win.mp4",
+      "start": 35.15,
+      "duration": 20.083333333,
+      "timeline_start": 99.516666667,
+      "source_end": 55.233333333
+    }
+  ],
+  "seconds": 119.6
+}
