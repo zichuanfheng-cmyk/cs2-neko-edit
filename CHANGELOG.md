@@ -1,5 +1,11 @@
 # 版本记录
 
+## 多题材剪辑
+
+- 合并成一个 NEKO 视频剪辑 Skill，保留原安装名。增加日常、访谈、教程、舞蹈和体育的[选段方法](skills/cs2-neko-edit/references/editing.md)，两次交火之间的悬念剪法和第一视角验片都在包内。
+- 新增[台球对照练习](skills/cs2-neko-edit/examples/second-shot/README.md)。不用找旧片即可生成素材、声音和两个版本，还能照着改第三版。
+- 原声增益可以写作 `--source-gain`。剪短片段后使用 `--clean` 时，原来的强调点超出片段也能按新清单导出。
+
 ## 0.2.0
 
 - 同一场比赛可以给 Codex 两种要求。短版先交代险境，长版从场馆和选手备战开始，给冠军留足庆祝镜头。[香港站复盘](examples/blast-hk-2026/README.md)附初版剪点。
