@@ -52,6 +52,18 @@ class MontageTest(unittest.TestCase):
         self.assertEqual(result.returncode == 0, ok, result.stdout + result.stderr)
         return result.stdout + result.stderr
 
+    def test_clean_ignores_trimmed_accent_but_keeps_source_gain(self):
+        plan = self.folder / "trim.json"
+        plan.write_text(json.dumps({"segments": [
+            {"path": self.first.name, "start": 1, "duration": 1, "accent": {"at": 2}}
+        ]}), encoding="utf-8")
+        args = ["--cuts", plan.name, "--plan-only", "-o", "trimmed.json"]
+        self.run_script(*args, ok=False)
+        self.run_script(*args, "--clean", "--source-gain", "0.75")
+        result = json.loads((self.folder / "trimmed.json").read_text(encoding="utf-8"))
+        self.assertNotIn("accent", result["segments"][0])
+        self.assertEqual(result["export"]["game_gain"], .75)
+
     def test_motion_without_audio_and_black(self):
         cuts = select_highlights(self.other, 3, clip_length=1, count=2)
         self.assertGreater(len(cuts), 0)
