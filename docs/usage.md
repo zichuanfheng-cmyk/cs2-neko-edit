@@ -6,17 +6,45 @@
 
 ```sh
 python -m pip install -r skills/cs2-neko-edit/requirements.txt
-python skills/cs2-neko-edit/scripts/montage.py "round.mp4" --seconds 30 --style balanced -o "highlights.mp4"
+python skills/cs2-neko-edit/scripts/montage.py "round.mp4" -o "highlights.mp4"
 ```
 
 也可执行 `python start.py` 打开中文界面。程序优先使用 PATH 中的 FFmpeg，否则尝试 imageio-ffmpeg 附带的版本。建议使用支持 libx264 和 AAC 的 FFmpeg 6+。导出时请为中间文件留出磁盘空间。
+
+## 加双语字幕和火焰片头
+
+用 Codex 时直接说你想改哪儿，比如「片头把人换成我，解说听清楚点」。给一张正脸照和录屏，告诉它哪张是你。喜欢的效果也可以截图发过来。
+
+命令行和桌面初剪不会自行听译。用命令行时，在剪点定好后加 `--captions 双语.srt`，解说时另加的音乐会降低约 6 dB。要做火焰片头，再装 `skills/cs2-neko-edit/requirements-intro.txt` 里的可选依赖。详见[字幕格式和片头示例](../skills/cs2-neko-edit/references/opening-and-voice.md)。
+
+## 只改第 9 秒的衔接
+
+已有恒定帧率的 MP4，想先留现场，再用 1.7 秒显示「空弹匣，2 个敌人」，可以单独跑下面两行。数字请按自己的回合改。
+
+```sh
+python -m pip install -r skills/cs2-neko-edit/requirements-intro.txt
+python skills/cs2-neko-edit/scripts/fire_intro.py clean.mp4 --start 9 --intro-seconds 1.7 --intro-stats 0 2 -o smooth.mp4
+```
+
+输入需要从零开始，只有一个视频轨，宽高为偶数。画面重新编码，音轨原样复制，单独的字幕轨不会带到新片里。开始时间按帧取整。第 0 秒开始时直接显示，其余位置先淡入，结束时平滑回到原画面。题卡占用原来的时间，先确认这段没有关键操作。
+
+## 有喜欢的视频
+
+```sh
+python skills/cs2-neko-edit/scripts/montage.py "我的录屏" --reference "参考.mp4" -o "试剪.mp4"
+```
+
+参考视频单独传。工具把它分成八段，估算强弱、换镜密度、短暂提亮和颜色，再从录屏选片。原片、硬链接和完全相同的副本会从输入目录中排除。请把其他版本的参考片也放到录屏文件夹外。只参考节奏和选段时加 `--clean`。参考太短或几乎没变化时会提示并回到自动剪法。配乐另选，参考片的音轨只参与分析。
+
+省略 `--seconds` 时按素材估算，自动时长最多 150 秒，参考模式最多 180 秒。这只是默认值。需要更长或更短可以指定，例如 `--seconds 210`。手选风格会覆盖参考片建议的镜头长度。为了留住连杀和枪尾，实际镜头可能更长。想看参考片里哪一段影响了什么，打开 JSON 的 `reference` 与 `segments`。更多例子见[照着感觉剪](../skills/cs2-neko-edit/references/reference-edit.md)。
 
 ## 这版能剪到什么程度
 
 | 输入和意图 | 这版怎么处理 |
 | --- | --- |
-| MP4、MKV、MOV、WebM、AVI、M4V | 传一个文件、多个文件或一层录屏文件夹。按活动强度挑选，按输入顺序和源时间拼接 |
+| MP4、MKV、MOV、WebM、AVI、M4V | 传一个文件、多个文件或一层录屏文件夹。自动模式会重排不同录屏，同一文件按源时间排列。用清单可指定顺序 |
 | 想紧凑一点，或多留几秒 | `fast`、`balanced`、`cinematic` 分别以约 4、7.5、12 秒为一段。目标时长随素材调整 |
+| 连续开火被漏掉 | 试试「强节奏」或 `--style impact`。每段也约 7.5 秒，另外考虑低频变化。爆炸和欢呼也会得高分，录屏已有配乐时先试均衡。这个选项只改选段，开场特写需另做 |
 | 保留枪声或加配乐 | 默认保留第一条音轨，可能包括语音。缺失音轨时补静音。`--music "my-track.wav"` 从头叠入一次，短于成片时后段只留原声 |
 | 做手机版 | `--size 4:3` 或 `--size 9:16` 等比补边，保住准星和 HUD。逐镜重构见[画面手册](../skills/cs2-neko-edit/references/picture.md) |
 | 有准确时间点 | 直接用剪辑清单指定，绕过自动筛选。适合完整残局、定点返修和按原时序做双版 |
@@ -41,4 +69,4 @@ python skills/cs2-neko-edit/scripts/montage.py --cuts edit.json -o "take-2.mp4"
 python skills/cs2-neko-edit/scripts/check_variants.py "take-2.mp4"
 ```
 
-也可以直接改自动生成的 `highlights.cuts.json` 副本。`--cuts` 只读取 `segments`，需重新传入想保留的配乐、增益、尺寸和帧率。想先看候选时，把自动剪辑命令的 `-o "highlights.mp4"` 换成 `--plan-only -o "draft.json"`。旧文件不会被覆盖。双版检查和同帧播放器见[验片指南](../skills/cs2-neko-edit/references/review.md)。
+也可以改自动生成的 `highlights.cuts.json` 副本。`--cuts` 保留每段的剪点与 `accent`。加 `--reuse-export` 会沿用配乐、增益、尺寸、帧率、人物图、选手 ID、局势数字和字幕。先核对路径和选手身份，改完剪点要重新对时。显式指定的参数优先。想先看候选时，把自动剪辑命令的 `-o "highlights.mp4"` 换成 `--plan-only -o "draft.json"`。旧文件不会被覆盖。双版检查和同帧播放器见[验片指南](../skills/cs2-neko-edit/references/review.md)。
