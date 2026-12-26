@@ -1,4 +1,4 @@
 interface:
-  display_name: "NEKO · CS2 集锦"
-  short_description: "给录屏就能剪中英双语集锦，也能参考喜欢的片头和节奏，保留解说与枪声"
-  default_prompt: "用 $cs2-neko-edit 帮我把这些录屏剪成一条精彩集锦。有参考视频就照它的感觉剪，保留枪声。"
+  display_name: "NEKO · 视频剪辑"
+  short_description: "剪日常、访谈、教程、音乐短片和 CS2 高光，也能照参考片的节奏来剪"
+  default_prompt: "用 $cs2-neko-edit 帮我把这批素材剪成一条片。先看内容再选剪法，有参考就照它的感觉来。"
