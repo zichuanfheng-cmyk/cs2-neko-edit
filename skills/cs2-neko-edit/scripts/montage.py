@@ -173,7 +173,7 @@ def export_settings(args, path, content):
     return None
 
 
-def from_list(path, fps, content=None):
+def from_list(path, fps, content=None, *, clean=False):
     if content is None:
         content = read_list(path)
     segments, durations = [], {}
@@ -188,7 +188,7 @@ def from_list(path, fps, content=None):
         if start + duration > durations[source] + 0.5 / fps or start >= durations[source]:
             raise ValueError(f"Cut {i} exceeds {source.name} ({durations[source]:.3f}s)")
         segment = dict(path=str(source), start=start, duration=duration, reason="Explicit cut")
-        if "accent" in entry:
+        if not clean and "accent" in entry:
             segment["accent"] = validate_accent(entry["accent"], duration)
         segments.append(segment)
     return segments
@@ -293,7 +293,8 @@ def main(argv=None):
     parser.add_argument("--fps", type=int, choices=FPS, help="Output frame rate (default 60)")
     parser.add_argument("--music", help="Local user-supplied soundtrack, played once")
     parser.add_argument("--music-gain", type=float, help="Music gain (default 0.24)")
-    parser.add_argument("--game-gain", type=float, help="Game gain (default 1.0)")
+    parser.add_argument("--source-gain", "--game-gain", dest="game_gain", type=float,
+                        help="Original audio gain (default 1.0)")
     parser.add_argument("--cuts", help="Use explicit segments from a local JSON file instead of scanning")
     parser.add_argument("--reuse-export", action="store_true",
                         help="Restore export settings, intro, captions and music from a trusted list")
@@ -327,7 +328,7 @@ def main(argv=None):
         exe = find_ffmpeg()
         profile = None
         if args.cuts:
-            segments = from_list(source_list, args.fps, content)
+            segments = from_list(source_list, args.fps, content, clean=args.clean)
         else:
             from adaptive import arrange, default_seconds, scan
             guide = local(args.reference) if args.reference else None
@@ -374,7 +375,7 @@ def main(argv=None):
         if cues and cues[-1][1] > total + .5 / args.fps:
             raise ValueError("Captions exceed the final edit. Retime the SRT on the output timeline.")
         out.parent.mkdir(parents=True, exist_ok=True)
-        print(f"{len(segments)} cuts, {total:.2f}s. Review action and player identity.", flush=True)
+        print(f"{len(segments)} cuts, {total:.2f}s. Check the cuts, picture and original sound.", flush=True)
         if not args.cuts and abs(total - args.seconds) > .05:
             print(f"Requested {args.seconds:.2f}s, selected {total:.2f}s without repeating footage.")
         if not args.plan_only:
