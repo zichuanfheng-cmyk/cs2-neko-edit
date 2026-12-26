@@ -1,0 +1,2 @@
+# Optional. Only needed to render a fire opener.
+opencv-python-headless>=4.8,<6
