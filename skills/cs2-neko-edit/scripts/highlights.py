@@ -42,15 +42,21 @@ def _blocks(command, block_size):
                 process.kill()
 
 
-def _vision(command):
+def _vision(command, *, color=False):
     # Keep transitions into and out of black from looking like camera motion.
     args = ["-map", "0:V:0", "-vf",
             f"fps={_HZ}:start_time=0:round=up,scale=80:46:flags=fast_bilinear",
-            "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1"]
-    batches = []
+            "-pix_fmt", "rgb24" if color else "gray", "-f", "rawvideo", "pipe:1"]
+    batches, chroma = [], []
     previous = None
-    for raw in _blocks(command + args, _PIXELS):
-        frames = np.frombuffer(raw, np.uint8).reshape(-1, _PIXELS).astype(np.float32)
+    for raw in _blocks(command + args, _PIXELS * (3 if color else 1)):
+        data = np.frombuffer(raw, np.uint8)
+        if color:
+            rgb = data.reshape(-1, _PIXELS, 3)
+            chroma.append(np.ptp(rgb, axis=2).mean(axis=1) / 255.)
+            frames = rgb.astype(np.float32) @ np.array([.299, .587, .114], np.float32)
+        else:
+            frames = data.reshape(-1, _PIXELS).astype(np.float32)
         if previous is None:
             previous = frames[:1]
         delta = np.abs(np.diff(frames, axis=0, prepend=previous)).mean(axis=1)
@@ -62,14 +68,17 @@ def _vision(command):
     visible, delta = (np.concatenate(v) for v in zip(*batches))
     motion = np.clip((delta - 0.7) / 15.0, 0, 1)
     motion[~visible | ~np.roll(visible, 1)] = 0
+    if color:
+        return visible, motion, float(np.median(np.concatenate(chroma)))
     return visible, motion
 
 
-def _attacks(command, size):
-    # Measure rises in 25 ms RMS level. Continuous loud music gets little credit.
+def _audio_signals(command, size, *, impact):
+    """Return sharp onsets and a separate low-frequency activity cue."""
     args = ["-map", "0:a:0", "-af", "aresample=8000:async=1:first_pts=0",
             "-ac", "1", "-f", "s16le", "pipe:1"]
     attacks = np.zeros(size, dtype=np.float32)
+    low = np.zeros_like(attacks)
     offset = 0
     last = None
     try:
@@ -84,11 +93,25 @@ def _attacks(command, size):
             events = np.minimum(1, strength.reshape(-1, 10).sum(axis=1))
             n = min(size - offset, len(events))
             attacks[offset:offset + n] = events[:n]
+            # Short averages suppress much of the high-frequency content.
+            # Measure within-bin variation so constant DC has no weight.
+            if impact:
+                blocks = samples.reshape(-1, _SAMPLES // 40, 40).mean(axis=2)
+                low[offset:offset + n] = blocks[:n].std(axis=1)
             offset += n
     except RuntimeError:
         # The track may be absent or undecodable. Keep the visual analysis usable.
         attacks.fill(0)
-    return attacks
+        low.fill(0)
+    if not impact:
+        return attacks, low
+    # Avoid boosting hiss in silent clips or constant background bass.
+    scale = float(np.percentile(low, 95))
+    if scale < 0.001 or float(np.std(low)) < 0.08 * scale:
+        low.fill(0)
+    else:
+        np.clip(low / scale, 0, 1, out=low)
+    return attacks, low
 
 
 def _mean(values, width):
@@ -102,7 +125,7 @@ def _weighted(values, width):
     return 0.4 * _mean(values, width) + 0.6 * _mean(_mean(values, half), width - half + 1)
 
 
-def select_highlights(path, duration, *, count=3, clip_length=8.0, ffmpeg=None):
+def select_highlights(path, duration, *, count=3, clip_length=8.0, ffmpeg=None, impact=False):
     """Return up to count non-overlapping excerpts in source order, times in seconds.
 
     Scores measure activity, not confidence or kill counts. Silent video works.
@@ -129,7 +152,9 @@ def select_highlights(path, duration, *, count=3, clip_length=8.0, ffmpeg=None):
     visible, motion = _vision(command)
     if not visible.any():
         return []
-    attacks = _attacks(command, len(visible)) * visible
+    attacks, low = _audio_signals(command, len(visible), impact=impact)
+    attacks *= visible
+    low *= visible
     length = min(clip_length, duration, len(visible) / _HZ)
     width = max(1, math.ceil(length * _HZ))
     coverage = _mean(visible, width)
@@ -139,7 +164,12 @@ def select_highlights(path, duration, *, count=3, clip_length=8.0, ffmpeg=None):
     # menus, even when they contain loud notification sounds.
     active = _mean(motion > 0.01, width)
     support = np.clip(active * 4, 0, 1)
-    scores = (0.45 * movement + 0.55 * bursts) * (0.12 + 0.88 * support) * coverage
+    activity = 0.45 * movement + 0.55 * bursts
+    # A sustained exchange can have fewer isolated onsets than the run-up.
+    # On files without a useful bass signal, preserve the original scores.
+    if low.any():
+        activity = 0.60 * activity + 0.40 * _weighted(low, width)
+    scores = activity * (0.12 + 0.88 * support) * coverage
     if width >= 8:
         # Prefer a quiet boundary to a cut straight through a rapid burst.
         scores *= 1 - 0.08 * (attacks[:len(scores)] + attacks[width - 1:])
@@ -161,6 +191,8 @@ def select_highlights(path, duration, *, count=3, clip_length=8.0, ffmpeg=None):
         start = starts[i]
         if fallback:
             reason = "Little activity detected; review manually"
+        elif low[i:i + width].any():
+            reason = "Audio activity and motion" if movement[i] > 0.005 else "Audio activity"
         elif bursts[i] > 0.005:
             reason = "Audio transients and motion" if movement[i] > 0.005 else "Audio transients"
         else:
