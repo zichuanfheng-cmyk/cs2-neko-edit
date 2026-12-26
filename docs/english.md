@@ -25,7 +25,7 @@ The fades fit inside the 1.7 seconds. The video is re-encoded and the original a
 
 ## Two cuts of the same match
 
-For the short cut, we opened on magixx with an empty magazine and two opponents left. For the longer cut, we let the arena lights and team huddle set the mood first. At nine seconds, the lights soften into the fire around the title. The last shot leaves nearly 20 seconds for FURIA to celebrate and lift the trophy.
+An early cut opened on magixx and ended with FURIA lifting the trophy. That made a tournament recap look like a player profile. For a full event, introduce the arena, trophy and finalists first. Save the fiery portrait for the play it belongs to. Let a replay show where magixx is standing before he takes the fight. In a shorter cut, trim the pauses while keeping the setup and the outcome.
 
 Try telling Codex “Keep the first kill on the beat. Soften the transition at nine seconds and let the crowd carry us into the trophy lift.” These are editing decisions you can ask for when the footage is available. The sample cut list below covers the earlier version.
 
